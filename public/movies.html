@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Movies - MovieHub</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <nav class="navbar">
+        <a href="user_dashboard.html" class="navbar-brand">🎬 MovieHub</a>
+        <ul class="navbar-menu">
+            <li><a href="user_dashboard.html">Dashboard</a></li>
+            <li><a href="movies.html">Movies</a></li>
+            <li><a href="watchlist.html">Watchlist</a></li>
+            <li><a href="friends.html">Friends</a></li>
+            <li><a href="events.html">Events</a></li>
+            <li><a href="chat.html">Chat</a></li>
+            <li><a href="notifications.html">Notifications 🔴</a></li>
+            <li><a href="recommendations.html">Trending</a></li>
+        </ul>
+        <div class="navbar-user">
+            <a href="profile.html"><img src="https://i.pravatar.cc/150?img=12" alt="User"></a>
+            <a href="index.html" class="btn btn-sm btn-secondary">Logout</a>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <div class="flex justify-between align-center mb-2">
+            <h1>Browse Movies</h1>
+        </div>
+
+        <div class="card mb-2">
+            <div class="flex gap-1">
+                <input type="text" class="form-control" placeholder="Search movies..." style="flex: 1;">
+                <select class="form-control" style="max-width: 200px;">
+                    <option>All Genres</option>
+                    <option>Action</option>
+                    <option>Comedy</option>
+                    <option>Drama</option>
+                    <option>Horror</option>
+                    <option>Science Fiction</option>
+                    <option>Romance</option>
+                    <option>Thriller</option>
+                </select>
+                <select class="form-control" style="max-width: 200px;">
+                    <option>Sort by Rating</option>
+                    <option>Sort by Year</option>
+                    <option>Sort by Title</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="movies-container">
+            <h2>All Movies</h2>
+            <div class="grid grid-4 mb-2" id="movies-grid">
+                <!-- Movies will be loaded here -->
+                <p>Loading movies...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function loadMovies() {
+            try {
+                const res = await fetch('/api/movies');
+                const movies = await res.json();
+
+                const grid = document.getElementById('movies-grid');
+                grid.innerHTML = '';
+
+                if (movies.length === 0) {
+                    grid.innerHTML = '<p>No movies found.</p>';
+                    return;
+                }
+
+                movies.forEach(movie => {
+                    const card = document.createElement('div');
+                    card.className = 'movie-card'; // Wrap in link if needed
+                    card.innerHTML = `
+                        <a href="movie_detail.html?id=${movie.movie_id}" style="text-decoration: none; color: inherit;">
+                            <img src="${movie.poster_url || 'https://via.placeholder.com/400'}" alt="${movie.title}" class="movie-poster">
+                            <div class="movie-info">
+                                <div class="movie-title">${movie.title}</div>
+                                <div class="movie-meta">
+                                    <span>${movie.release_year}</span>
+                                    <span class="rating">⭐ ${movie.average_rating || 'N/A'}</span>
+                                </div>
+                                <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.5rem;">${movie.genres || 'Genre N/A'}</p>
+                            </div>
+                        </a>
+                    `;
+                    grid.appendChild(card);
+                });
+
+            } catch (err) {
+                console.error(err);
+                document.getElementById('movies-grid').innerHTML = '<p>Error loading movies.</p>';
+            }
+        }
+        loadMovies();
+    </script>
+</body>
+
+</html>

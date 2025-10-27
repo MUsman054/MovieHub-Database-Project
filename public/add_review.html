@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Write Review - MovieHub</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <a href="user_dashboard.html" class="navbar-brand">🎬 MovieHub</a>
+        <ul class="navbar-menu">
+            <li><a href="user_dashboard.html">Dashboard</a></li>
+            <li><a href="movies.html">Movies</a></li>
+            <li><a href="watchlist.html">Watchlist</a></li>
+            <li><a href="friends.html">Friends</a></li>
+            <li><a href="events.html">Events</a></li>
+            <li><a href="chat.html">Chat</a></li>
+            <li><a href="notifications.html">Notifications 🔴</a></li>
+        </ul>
+        <div class="navbar-user">
+            <a href="profile.html"><img src="https://i.pravatar.cc/150?img=12" alt="User"></a>
+            <a href="index.html" class="btn btn-sm btn-secondary">Logout</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h1>Write a Review</h1>
+        <p style="color: var(--text-secondary); margin-bottom: 2rem;">Share your thoughts about this movie with the community</p>
+
+        <div class="card">
+            <div class="flex gap-1 mb-2">
+                <img src="https://images.unsplash.com/photo-1594908900066-3f47337549d8?w=200" alt="Movie" style="width: 120px; border-radius: 8px;">
+                <div>
+                    <h2>The Dark Knight</h2>
+                    <p style="color: var(--text-secondary);">2008 • Action, Crime, Drama</p>
+                </div>
+            </div>
+
+            <form>
+                <div class="form-group">
+                    <label class="form-label">Your Rating (1-10)</label>
+                    <select class="form-control" required>
+                        <option value="">Select a rating</option>
+                        <option value="10">10 - Masterpiece</option>
+                        <option value="9">9 - Excellent</option>
+                        <option value="8">8 - Very Good</option>
+                        <option value="7">7 - Good</option>
+                        <option value="6">6 - Above Average</option>
+                        <option value="5">5 - Average</option>
+                        <option value="4">4 - Below Average</option>
+                        <option value="3">3 - Poor</option>
+                        <option value="2">2 - Very Poor</option>
+                        <option value="1">1 - Terrible</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Review Title</label>
+                    <input type="text" class="form-control" placeholder="Give your review a title..." required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Your Review</label>
+                    <textarea class="form-control" rows="10" placeholder="Write your detailed review here..." required></textarea>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 0.5rem;">Minimum 50 characters</p>
+                </div>
+
+                <div class="form-group">
+                    <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                        <input type="checkbox">
+                        <span>I confirm this movie contains spoilers</span>
+                    </label>
+                </div>
+
+                <div class="flex gap-1">
+                    <a href="movie_detail.html" class="btn btn-primary">Submit Review</a>
+                    <a href="movie_detail.html" class="btn btn-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

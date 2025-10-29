@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Watch History - MovieHub</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <a href="user_dashboard.html" class="navbar-brand">🎬 MovieHub</a>
+        <ul class="navbar-menu">
+            <li><a href="user_dashboard.html">Dashboard</a></li>
+            <li><a href="movies.html">Movies</a></li>
+            <li><a href="watchlist.html">Watchlist</a></li>
+            <li><a href="friends.html">Friends</a></li>
+            <li><a href="events.html">Events</a></li>
+            <li><a href="chat.html">Chat</a></li>
+            <li><a href="notifications.html">Notifications 🔴</a></li>
+        </ul>
+        <div class="navbar-user">
+            <a href="profile.html"><img src="https://i.pravatar.cc/150?img=12" alt="User"></a>
+            <a href="index.html" class="btn btn-sm btn-secondary">Logout</a>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <h1>My Watch History</h1>
+        <p style="color: var(--text-secondary); margin-bottom: 2rem;">Your complete viewing timeline</p>
+
+        <div class="stats-grid mb-2">
+            <div class="stat-card">
+                <div class="stat-value">42</div>
+                <div class="stat-label">Total Movies Watched</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">156h</div>
+                <div class="stat-label">Total Watch Time</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">8.3</div>
+                <div class="stat-label">Average Rating</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Movie</th>
+                        <th>Genre</th>
+                        <th>Completed On</th>
+                        <th>Your Rating</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>
+                            <div class="flex align-center gap-1">
+                                <img src="https://images.unsplash.com/photo-1594908900066-3f47337549d8?w=50" alt="Movie" style="width: 50px; border-radius: 4px;">
+                                <strong>The Dark Knight</strong>
+                            </div>
+                        </td>
+                        <td>Action, Crime</td>
+                        <td>Nov 10, 2025</td>
+                        <td><span class="rating">⭐ 10/10</span></td>
+                        <td><a href="movie_detail.html" class="btn btn-sm btn-secondary">View</a></td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <div class="flex align-center gap-1">
+                                <img src="https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=50" alt="Movie" style="width: 50px; border-radius: 4px;">
+                                <strong>Interstellar</strong>
+                            </div>
+                        </td>
+                        <td>Sci-Fi, Drama</td>
+                        <td>Nov 08, 2025</td>
+                        <td><span class="rating">⭐ 9/10</span></td>
+                        <td><a href="movie_detail.html" class="btn btn-sm btn-secondary">View</a></td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <div class="flex align-center gap-1">
+                                <img src="https://images.unsplash.com/photo-1598899134739-24c46f58b8c0?w=50" alt="Movie" style="width: 50px; border-radius: 4px;">
+                                <strong>Inception</strong>
+                            </div>
+                        </td>
+                        <td>Action, Thriller</td>
+                        <td>Nov 05, 2025</td>
+                        <td><span class="rating">⭐ 9/10</span></td>
+                        <td><a href="movie_detail.html" class="btn btn-sm btn-secondary">View</a></td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <div class="flex align-center gap-1">
+                                <img src="https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=50" alt="Movie" style="width: 50px; border-radius: 4px;">
+                                <strong>The Matrix</strong>
+                            </div>
+                        </td>
+                        <td>Action, Sci-Fi</td>
+                        <td>Nov 02, 2025</td>
+                        <td><span class="rating">⭐ 8/10</span></td>
+                        <td><a href="movie_detail.html" class="btn btn-sm btn-secondary">View</a></td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <div class="flex align-center gap-1">
+                                <img src="https://images.unsplash.com/photo-1478720568477-152d9b164e26?w=50" alt="Movie" style="width: 50px; border-radius: 4px;">
+                                <strong>Pulp Fiction</strong>
+                            </div>
+                        </td>
+                        <td>Crime, Drama</td>
+                        <td>Oct 30, 2025</td>
+                        <td><span class="rating">⭐ 9/10</span></td>
+                        <td><a href="movie_detail.html" class="btn btn-sm btn-secondary">View</a></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</body>
+</html>

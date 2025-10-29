@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recommendations - MovieHub</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .section-title {
+            border-left: 5px solid var(--primary-color);
+            padding-left: 1rem;
+            margin: 2rem 0 1rem 0;
+        }
+
+        .movie-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .movie-card {
+            background: var(--secondary-color);
+            border-radius: 8px;
+            overflow: hidden;
+            transition: transform 0.2s;
+            cursor: pointer;
+        }
+
+        .movie-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .movie-card img {
+            width: 100%;
+            height: 300px;
+            object-fit: cover;
+        }
+
+        .movie-info {
+            padding: 1rem;
+        }
+
+        .rating-badge {
+            background: var(--warning-color);
+            color: #000;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar">
+        <a href="user_dashboard.html" class="navbar-brand">🎬 MovieHub</a>
+        <ul class="navbar-menu">
+            <li><a href="user_dashboard.html">Dashboard</a></li>
+            <li><a href="movies.html">Movies</a></li>
+            <li><a href="watchlist.html">Watchlist</a></li>
+            <li><a href="friends.html">Friends</a></li>
+            <li><a href="events.html">Events</a></li>
+            <li><a href="chat.html">Chat</a></li>
+            <li><a href="notifications.html">Notifications</a></li>
+            <li><a href="recommendations.html" class="active">Trending</a></li>
+        </ul>
+        <div class="navbar-user">
+            <a href="profile.html"><img src="https://i.pravatar.cc/150?img=12" alt="User"></a>
+            <a href="index.html" class="btn btn-sm btn-secondary">Logout</a>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <h1>top picks for you</h1>
+
+        <h2 class="section-title">🔥 Trending Now</h2>
+        <div id="trending-list" class="movie-grid">
+            <p>Loading trending movies...</p>
+        </div>
+
+        <h2 class="section-title">⭐ Top Rated by Community</h2>
+        <div id="top-rated-list" class="movie-grid">
+            <p>Loading top rated movies...</p>
+        </div>
+    </div>
+
+    <script>
+        function renderMovies(movies, containerId) {
+            const container = document.getElementById(containerId);
+            if (movies.length === 0) {
+                container.innerHTML = '<p>No movies found.</p>';
+                return;
+            }
+
+            container.innerHTML = movies.map(m => `
+                <div class="movie-card" onclick="window.location.href='movie_detail.html?id=${m.movie_id}'">
+                    <img src="${m.poster_url || 'https://via.placeholder.com/200x300'}" alt="${m.title}">
+                    <div class="movie-info">
+                        <div class="flex justify-between align-center">
+                            <h3 style="font-size: 1rem; margin:0;">${m.title}</h3>
+                            <span class="rating-badge">${Number(m.average_rating).toFixed(1)}</span>
+                        </div>
+                        <p style="color: var(--text-secondary); font-size: 0.85rem; margin-top: 0.5rem;">${m.release_year}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function loadData() {
+            try {
+                const [trendingRes, topRatedRes] = await Promise.all([
+                    fetch('/api/movies/trending'),
+                    fetch('/api/movies/top-rated')
+                ]);
+
+                const trending = await trendingRes.json();
+                const topRated = await topRatedRes.json();
+
+                renderMovies(trending, 'trending-list');
+                renderMovies(topRated, 'top-rated-list');
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        loadData();
+    </script>
+</body>
+
+</html>

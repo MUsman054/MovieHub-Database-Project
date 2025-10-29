@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile - MovieHub</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <nav class="navbar">
+        <a href="user_dashboard.html" class="navbar-brand">🎬 MovieHub</a>
+        <ul class="navbar-menu">
+            <li><a href="user_dashboard.html">Dashboard</a></li>
+            <li><a href="movies.html">Movies</a></li>
+            <li><a href="watchlist.html">Watchlist</a></li>
+            <li><a href="friends.html">Friends</a></li>
+            <li><a href="events.html">Events</a></li>
+            <li><a href="chat.html">Chat</a></li>
+            <li><a href="notifications.html">Notifications 🔴</a></li>
+            <li><a href="recommendations.html">Trending</a></li>
+        </ul>
+        <div class="navbar-user">
+            <a href="profile.html"><img src="https://i.pravatar.cc/150?img=12" alt="User"></a>
+            <a href="index.html" class="btn btn-sm btn-secondary">Logout</a>
+        </div>
+    </nav>
+
+    <div class="container-fluid" id="profile-container">
+        <p>Loading Profile...</p>
+    </div>
+
+    <script>
+        async function loadProfile() {
+            try {
+                // 1. Fetch User Profile
+                const profileRes = await fetch('/api/users/profile');
+                if (!profileRes.ok) {
+                    window.location.href = 'login.html';
+                    return;
+                }
+                const user = await profileRes.json();
+
+                // 2. Fetch User Stats
+                const statsRes = await fetch('/api/users/stats');
+                const stats = await statsRes.json();
+
+                const container = document.getElementById('profile-container');
+
+                container.innerHTML = `
+                <div class="card mb-2">
+                    <div class="flex gap-1 align-center">
+                        <img src="https://i.pravatar.cc/150?img=12" alt="User" style="width: 120px; height: 120px; border-radius: 50%; object-fit: cover;">
+                        <div style="flex: 1;">
+                            <h1>${user.name}</h1>
+                            <p style="color: var(--text-secondary);">Member since ${new Date(user.created_at).toLocaleDateString()}</p>
+                            <p style="color: var(--text-secondary);">${user.email}</p>
+                            <button class="btn btn-secondary mt-1">Edit Profile</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="stats-grid mb-2">
+                    <div class="stat-card">
+                        <div class="stat-value">${stats.movies_watched}</div>
+                        <div class="stat-label">Movies Watched</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${stats.reviews_written}</div>
+                        <div class="stat-label">Reviews Written</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${stats.friends}</div>
+                        <div class="stat-label">Friends</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${stats.events_hosted}</div>
+                        <div class="stat-label">Events Hosted</div>
+                    </div>
+                </div>
+
+                <div class="grid" style="grid-template-columns: 2fr 1fr; gap: 2rem;">
+                    <div>
+                        <h2>Favorite Genres</h2>
+                        <div class="card mb-2">
+                            <div class="flex gap-1" style="flex-wrap: wrap;">
+                                ${user.favorite_genres ? user.favorite_genres.split(',').map(g => `<span class="badge badge-primary">${g.trim()}</span>`).join('') : '<p>No favorite genres selected.</p>'}
+                            </div>
+                        </div>
+
+                        <h2>Recent Activity</h2>
+                        <div class="card">
+                           <p>User activity feed feature coming soon...</p>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h2 style="margin-top: 2rem;">Achievements</h2>
+                        <div class="card mb-1 text-center">
+                            <div style="font-size: 2rem; margin-bottom: 0.5rem;">🏆</div>
+                            <div style="font-weight: bold;">Movie Buff</div>
+                            <p style="color: var(--text-secondary); font-size: 0.9rem;">Joined the community</p>
+                        </div>
+                    </div>
+                </div>
+                `;
+
+            } catch (err) {
+                console.error(err);
+                document.getElementById('profile-container').innerHTML = '<p>Error loading profile.</p>';
+            }
+        }
+
+        loadProfile();
+    </script>
+</body>
+
+</html>

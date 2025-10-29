@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Watchlist - MovieHub</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <nav class="navbar">
+        <a href="user_dashboard.html" class="navbar-brand">🎬 MovieHub</a>
+        <ul class="navbar-menu">
+            <li><a href="user_dashboard.html">Dashboard</a></li>
+            <li><a href="movies.html">Movies</a></li>
+            <li><a href="watchlist.html">Watchlist</a></li>
+            <li><a href="friends.html">Friends</a></li>
+            <li><a href="events.html">Events</a></li>
+            <li><a href="chat.html">Chat</a></li>
+            <li><a href="notifications.html">Notifications 🔴</a></li>
+            <li><a href="recommendations.html">Trending</a></li>
+        </ul>
+        <div class="navbar-user">
+            <a href="profile.html"><img src="https://i.pravatar.cc/150?img=12" alt="User"></a>
+            <a href="index.html" class="btn btn-sm btn-secondary">Logout</a>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <h1>My Watchlist</h1>
+        <p style="color: var(--text-secondary); margin-bottom: 2rem;">Manage your movies by status</p>
+
+        <div class="flex gap-1 mb-2" id="filter-buttons">
+            <button class="btn btn-primary" onclick="filterView('all', this)">All (0)</button>
+            <button class="btn btn-secondary" onclick="filterView('to-watch', this)">To Watch (0)</button>
+            <button class="btn btn-secondary" onclick="filterView('watching', this)">Watching (0)</button>
+            <button class="btn btn-secondary" onclick="filterView('completed', this)">Completed (0)</button>
+        </div>
+
+        <div id="watchlist-container">
+            <p>Loading watchlist...</p>
+        </div>
+    </div>
+
+    <script>
+        let allMovies = [];
+
+        async function loadWatchlist() {
+            try {
+                const res = await fetch('/api/users/watchlist');
+                if (res.status === 401) {
+                    window.location.href = 'login.html';
+                    return;
+                }
+                allMovies = await res.json();
+                updateCounts();
+                renderWatchlist('all'); // Default view
+            } catch (err) {
+                console.error(err);
+                document.getElementById('watchlist-container').innerHTML = '<p>Error loading watchlist.</p>';
+            }
+        }
+
+        function updateCounts() {
+            const counts = {
+                all: allMovies.length,
+                'to-watch': allMovies.filter(m => m.status === 'to-watch').length,
+                'watching': allMovies.filter(m => m.status === 'watching').length,
+                'completed': allMovies.filter(m => m.status === 'completed').length
+            };
+
+            const btns = document.getElementById('filter-buttons').children;
+            btns[0].textContent = `All (${counts.all})`;
+            btns[1].textContent = `To Watch (${counts['to-watch']})`;
+            btns[2].textContent = `Watching (${counts['watching']})`;
+            btns[3].textContent = `Completed (${counts['completed']})`;
+        }
+
+        function filterView(status, btnElement) {
+            // Update active button style
+            if (btnElement) {
+                const btns = document.getElementById('filter-buttons').children;
+                for (let btn of btns) {
+                    btn.classList.remove('btn-primary');
+                    btn.classList.add('btn-secondary');
+                }
+                btnElement.classList.remove('btn-secondary');
+                btnElement.classList.add('btn-primary');
+            }
+
+            renderWatchlist(status);
+        }
+
+        function renderWatchlist(filterStatus) {
+            const container = document.getElementById('watchlist-container');
+            container.innerHTML = '';
+
+            let sections = ['to-watch', 'watching', 'completed'];
+            if (filterStatus !== 'all') {
+                sections = [filterStatus];
+            }
+
+            // Map status codes to Display Titles
+            const titles = {
+                'to-watch': 'To Watch',
+                'watching': 'Currently Watching',
+                'completed': 'Completed'
+            };
+
+            let hasContent = false;
+
+            sections.forEach(status => {
+                const movies = allMovies.filter(m => m.status === status);
+                if (movies.length > 0) {
+                    hasContent = true;
+                    // Section Title
+                    const h2 = document.createElement('h2');
+                    h2.textContent = `${titles[status]} (${movies.length})`;
+                    container.appendChild(h2);
+
+                    // Grid
+                    const grid = document.createElement('div');
+                    grid.className = 'grid grid-4 mb-2';
+
+                    movies.forEach(movie => {
+                        grid.innerHTML += createMovieCard(movie);
+                    });
+                    container.appendChild(grid);
+                }
+            });
+
+            if (!hasContent) {
+                container.innerHTML = '<p>No movies in this list.</p>';
+            }
+        }
+
+        function createMovieCard(movie) {
+            let badgeClass = 'badge-secondary';
+            let actionBtns = '';
+
+            if (movie.status === 'to-watch') {
+                badgeClass = 'badge-warning';
+                actionBtns = `
+                    <button class="btn btn-sm btn-success" style="flex: 1;" onclick="updateStatus(${movie.movie_id}, 'watching')">Start</button>
+                    <button class="btn btn-sm btn-danger" onclick="removeFromWatchlist(${movie.movie_id})">Remove</button>
+                `;
+            } else if (movie.status === 'watching') {
+                badgeClass = 'badge-primary';
+                actionBtns = `
+                    <button class="btn btn-sm btn-success" style="flex: 1;" onclick="updateStatus(${movie.movie_id}, 'completed')">Complete</button>
+                    <button class="btn btn-sm btn-danger" onclick="removeFromWatchlist(${movie.movie_id})">Remove</button>
+                `;
+            } else if (movie.status === 'completed') {
+                badgeClass = 'badge-success';
+                actionBtns = `
+                    <a href="movie_detail.html?id=${movie.movie_id}" class="btn btn-sm btn-primary" style="flex: 1;">Review</a>
+                    <button class="btn btn-sm btn-danger" onclick="removeFromWatchlist(${movie.movie_id})">Remove</button>
+                `;
+            }
+
+            return `
+            <div class="movie-card">
+                <a href="movie_detail.html?id=${movie.movie_id}" style="text-decoration: none; color: inherit;">
+                    <img src="${movie.poster_url}" alt="${movie.title}" class="movie-poster">
+                </a>
+                <div class="movie-info">
+                    <div class="movie-title">${movie.title}</div>
+                    <div class="movie-meta">
+                        <span>${movie.release_year}</span>
+                        <span class="rating">⭐ ${movie.average_rating || 'N/A'}</span>
+                    </div>
+                    <div style="margin-top: 0.5rem;">
+                        <span class="badge ${badgeClass}">${movie.status}</span>
+                    </div>
+                    <div class="flex gap-1" style="margin-top: 0.5rem;">
+                        ${actionBtns}
+                    </div>
+                </div>
+            </div>
+            `;
+        }
+
+        async function updateStatus(movieId, newStatus) {
+            try {
+                await fetch('/api/users/watchlist', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ movie_id: movieId, status: newStatus })
+                });
+                loadWatchlist(); // Reload to refresh filtered Filter Views
+            } catch (err) {
+                alert('Error updating status');
+            }
+        }
+
+        async function removeFromWatchlist(movieId) {
+            if (!confirm('Are you sure you want to remove this movie?')) return;
+            try {
+                await fetch(`/api/users/watchlist/${movieId}`, { method: 'DELETE' });
+                loadWatchlist();
+            } catch (err) {
+                alert('Error removing movie');
+            }
+        }
+
+        loadWatchlist();
+    </script>
+</body>
+
+</html>

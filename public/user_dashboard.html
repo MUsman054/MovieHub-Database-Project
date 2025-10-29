@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - MovieHub</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <nav class="navbar">
+        <a href="user_dashboard.html" class="navbar-brand">🎬 MovieHub</a>
+        <ul class="navbar-menu">
+            <li><a href="user_dashboard.html">Dashboard</a></li>
+            <li><a href="movies.html">Movies</a></li>
+            <li><a href="watchlist.html">Watchlist</a></li>
+            <li><a href="friends.html">Friends</a></li>
+            <li><a href="events.html">Events</a></li>
+            <li><a href="chat.html">Chat</a></li>
+            <li><a href="notifications.html">Notifications 🔴</a></li>
+            <li><a href="recommendations.html">Trending</a></li>
+        </ul>
+        <div class="navbar-user">
+            <a href="profile.html"><img src="https://i.pravatar.cc/150?img=12" alt="User"></a>
+            <a href="index.html" class="btn btn-sm btn-secondary">Logout</a>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <h1>Welcome back, John Doe! 👋</h1>
+        <p style="color: var(--text-secondary); margin-bottom: 2rem;">Here's what's happening in your movie community
+        </p>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value">42</div>
+                <div class="stat-label">Movies Watched</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">15</div>
+                <div class="stat-label">Reviews Written</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">28</div>
+                <div class="stat-label">Friends</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">8</div>
+                <div class="stat-label">Events Joined</div>
+            </div>
+        </div>
+
+        <h2>Recommended For You</h2>
+        <div class="grid grid-4 mb-2" id="recommended-movies">
+            <p>Loading recommendations...</p>
+        </div>
+
+        <div class="grid" style="grid-template-columns: 2fr 1fr; gap: 2rem;">
+            <div>
+                <h2>Recent Activity</h2>
+                <div class="card">
+                    <p><strong>Sarah Wilson</strong> liked your review of "Inception"</p>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem;">2 hours ago</p>
+                </div>
+                <div class="card">
+                    <p><strong>Mike Johnson</strong> commented on your post in "The Dark Knight" forum</p>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem;">5 hours ago</p>
+                </div>
+                <div class="card">
+                    <p><strong>Emma Davis</strong> sent you a friend request</p>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem;">1 day ago</p>
+                </div>
+            </div>
+
+            <div>
+                <h2>Upcoming Events</h2>
+                <div class="event-card">
+                    <div class="event-title">Avatar Watch Party</div>
+                    <p style="color: var(--text-secondary);">Hosted by Alex Brown</p>
+                    <p><strong>Date:</strong> Nov 15, 2025 - 8:00 PM</p>
+                    <a href="events.html" class="btn btn-sm btn-primary">View Details</a>
+                </div>
+                <div class="event-card">
+                    <div class="event-title">Marvel Marathon</div>
+                    <p style="color: var(--text-secondary);">Hosted by Chris Lee</p>
+                    <p><strong>Date:</strong> Nov 18, 2025 - 6:00 PM</p>
+                    <a href="events.html" class="btn btn-sm btn-primary">View Details</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        async function loadDashboard() {
+            try {
+                // Check Auth
+                const authRes = await fetch('/api/auth/status');
+                const authData = await authRes.json();
+                if (!authData.isAuthenticated) {
+                    window.location.href = 'login.html';
+                    return;
+                }
+
+                // Update Name
+                document.querySelector('h1').textContent = `Welcome back, ${authData.user.name}! 👋`;
+
+                // Fetch Real Stats from DB
+                const statsRes = await fetch('/api/users/stats');
+                const stats = await statsRes.json();
+
+                // Update Stat Cards
+                const statValues = document.querySelectorAll('.stat-value');
+                // 1. Movies Watched
+                if (statValues[0]) statValues[0].textContent = stats.movies_watched || 0;
+                // 2. Reviews Written
+                if (statValues[1]) statValues[1].textContent = stats.reviews_written || 0;
+                // 3. Friends
+                if (statValues[2]) statValues[2].textContent = stats.friends || 0;
+                // 4. Events Hosted/Joined
+                if (statValues[3]) statValues[3].textContent = stats.events_hosted || 0;
+
+                loadRecommendedMovies();
+
+            } catch (err) {
+                console.error('Error loading dashboard:', err);
+            }
+        }
+
+        async function loadRecommendedMovies() {
+            try {
+                const res = await fetch('/api/movies?category=recommended');
+                const movies = await res.json();
+                const container = document.getElementById('recommended-movies');
+                container.innerHTML = '';
+
+                if (movies.length === 0) {
+                    container.innerHTML = '<p>No recommendations available right now.</p>';
+                    return;
+                }
+
+                movies.forEach(movie => {
+                    container.innerHTML += `
+                        <div class="movie-card">
+                            <a href="movie_detail.html?id=${movie.movie_id}" style="text-decoration: none; color: inherit;">
+                                <img src="${movie.poster_url}" alt="${movie.title}" class="movie-poster">
+                                <div class="movie-info">
+                                    <div class="movie-title">${movie.title}</div>
+                                    <div class="movie-meta">
+                                        <span>${movie.release_year}</span>
+                                        <span class="rating">⭐ ${movie.average_rating || 0}</span>
+                                    </div>
+                                </div>
+                            </a>
+                        </div>
+                   `;
+                });
+            } catch (e) { console.error('Error loading recs', e); }
+        }
+
+        loadDashboard();
+    </script>
+</body>
+
+</html>

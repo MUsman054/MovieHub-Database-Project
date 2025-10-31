@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Messages - MovieHub</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .chat-user {
+            cursor: pointer;
+        }
+
+        .chat-user:hover {
+            background: var(--secondary-color);
+        }
+
+        .chat-user.active {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .chat-user.active p {
+            color: #eee !important;
+        }
+
+        .no-chat {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--text-secondary);
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar">
+        <a href="user_dashboard.html" class="navbar-brand">🎬 MovieHub</a>
+        <ul class="navbar-menu">
+            <li><a href="user_dashboard.html">Dashboard</a></li>
+            <li><a href="movies.html">Movies</a></li>
+            <li><a href="watchlist.html">Watchlist</a></li>
+            <li><a href="friends.html">Friends</a></li>
+            <li><a href="events.html">Events</a></li>
+            <li><a href="chat.html">Chat</a></li>
+            <li><a href="notifications.html">Notifications 🔴</a></li>
+            <li><a href="recommendations.html">Trending</a></li>
+        </ul>
+        <div class="navbar-user">
+            <a href="profile.html"><img src="https://i.pravatar.cc/150?img=12" alt="User"></a>
+            <a href="index.html" class="btn btn-sm btn-secondary">Logout</a>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <h1 style="margin-bottom: 1.5rem;">Messages</h1>
+
+        <div class="chat-container">
+            <div class="chat-sidebar">
+                <div style="padding: 1rem; border-bottom: 1px solid var(--border-color);">
+                    <input type="text" id="friendSearch" class="form-control" placeholder="Search friends..."
+                        onkeyup="filterFriends()">
+                </div>
+                <div id="friendsList">
+                    <p style="padding:1rem; color:var(--text-secondary);">Loading friends...</p>
+                </div>
+            </div>
+
+            <div class="chat-main">
+                <div id="chatHeader"
+                    style="padding: 1rem; border-bottom: 1px solid var(--border-color); background-color: var(--secondary-color); display:none;">
+                    <div class="flex align-center gap-1">
+                        <img id="headerAvatar" src="" alt="User" style="width: 40px; height: 40px; border-radius: 50%;">
+                        <div>
+                            <div id="headerName" style="font-weight: bold;"></div>
+                            <p style="color: var(--success-color); font-size: 0.85rem; margin: 0;">● Online</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="chatMessages" class="chat-messages">
+                    <div class="no-chat">Select a friend to start chatting</div>
+                </div>
+
+                <div id="chatInputArea" class="chat-input" style="display:none;">
+                    <input type="text" id="msgInput" class="form-control" placeholder="Type your message..."
+                        style="flex: 1;" onkeypress="handleEnter(event)">
+                    <button class="btn btn-primary" onclick="sendMessage()">Send</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentFriendId = null;
+        let currentUserInfo = null; // Need to know self ID for styling
+
+        // Get Current User ID (Simple fetch to profile)
+        fetch('/api/users/profile').then(res => res.json()).then(data => {
+            currentUserInfo = data;
+        });
+
+        async function loadFriends() {
+            try {
+                const res = await fetch('/api/users/friends');
+                const friends = await res.json();
+                const list = document.getElementById('friendsList');
+
+                if (friends.length === 0) {
+                    list.innerHTML = '<p style="padding:1rem;">No friends yet.</p>';
+                    return;
+                }
+
+                list.innerHTML = friends.map(f => `
+                    <div class="chat-user friend-item" onclick="selectFriend(${f.user_id}, '${f.name.replace("'", "\\'")}')" id="friend-${f.user_id}">
+                        <img src="https://i.pravatar.cc/150?u=${f.user_id}" alt="User" style="width: 45px; height: 45px; border-radius: 50%;">
+                        <div style="flex: 1;">
+                            <div style="font-weight: bold;">${f.name}</div>
+                            <p style="color: var(--text-secondary); font-size: 0.85rem; margin: 0;">Tap to chat</p>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        async function selectFriend(friendId, friendName) {
+            currentFriendId = friendId;
+
+            // UI Updates
+            document.querySelectorAll('.chat-user').forEach(el => el.classList.remove('active'));
+            document.getElementById(`friend-${friendId}`).classList.add('active');
+
+            document.getElementById('headerName').innerText = friendName;
+            document.getElementById('headerAvatar').src = `https://i.pravatar.cc/150?u=${friendId}`;
+
+            document.getElementById('chatHeader').style.display = 'block';
+            document.getElementById('chatInputArea').style.display = 'flex';
+
+            await loadMessages();
+        }
+
+        async function loadMessages() {
+            if (!currentFriendId) return;
+
+            const res = await fetch(`/api/chat/history/${currentFriendId}`);
+            const messages = await res.json();
+            const container = document.getElementById('chatMessages');
+
+            if (messages.length === 0) {
+                container.innerHTML = '<div style="text-align:center; margin-top: 2rem; color: var(--text-secondary);">No messages yet. Say hello! 👋</div>';
+            } else {
+                container.innerHTML = messages.map(m => {
+                    const isOwn = m.sender_id === currentUserInfo.user_id;
+                    return `
+                        <div class="message ${isOwn ? 'sent' : ''}">
+                             ${!isOwn ? `<img src="https://i.pravatar.cc/150?u=${m.sender_id}" style="width: 35px; height: 35px; border-radius: 50%;">` : ''}
+                            <div>
+                                <div class="message-bubble">
+                                    ${m.content}
+                                </div>
+                                <p style="color: var(--text-secondary); font-size: 0.75rem; margin-top: 0.3rem; ${isOwn ? 'text-align: right;' : ''}">
+                                    ${new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                </p>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                // Scroll to bottom
+                container.scrollTop = container.scrollHeight;
+            }
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('msgInput');
+            const content = input.value.trim();
+            if (!content || !currentFriendId) return;
+
+            // Optimistic Update
+            input.value = '';
+            const container = document.getElementById('chatMessages');
+
+            // Remove "No messages" if exists
+            if (container.firstElementChild && container.firstElementChild.classList.contains('no-chat')) {
+                container.innerHTML = ''; // This logic might need refinement if using innerHTML reset, but works for now
+            }
+            if (container.innerHTML.includes('No messages yet')) container.innerHTML = '';
+
+            // Send to Server
+            await fetch('/api/chat/send', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ receiver_id: currentFriendId, content })
+            });
+
+            // Reload to show own message and wait for reply
+            loadMessages();
+
+            // Auto-reload to catch the bot reply
+            setTimeout(loadMessages, 2000);
+        }
+
+        function handleEnter(e) {
+            if (e.key === 'Enter') sendMessage();
+        }
+
+        function filterFriends() {
+            const input = document.getElementById('friendSearch').value.toLowerCase();
+            document.querySelectorAll('.friend-item').forEach(item => {
+                const name = item.querySelector('div > div').innerText.toLowerCase();
+                if (name.includes(input)) item.style.display = 'flex';
+                else item.style.display = 'none';
+            });
+        }
+
+        loadFriends();
+
+        // Poll for new messages every 5 seconds (Simple real-time simulation)
+        setInterval(() => {
+            if (currentFriendId) loadMessages();
+        }, 5000);
+    </script>
+</body>
+
+</html>

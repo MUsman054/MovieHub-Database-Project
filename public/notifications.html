@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notifications - MovieHub</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .notification-item {
+            transition: background 0.3s;
+        }
+
+        .notification-item.unread {
+            background: var(--secondary-color);
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .notification-item.read {
+            opacity: 0.8;
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar">
+        <a href="user_dashboard.html" class="navbar-brand">🎬 MovieHub</a>
+        <ul class="navbar-menu">
+            <li><a href="user_dashboard.html">Dashboard</a></li>
+            <li><a href="movies.html">Movies</a></li>
+            <li><a href="watchlist.html">Watchlist</a></li>
+            <li><a href="friends.html">Friends</a></li>
+            <li><a href="events.html">Events</a></li>
+            <li><a href="chat.html">Chat</a></li>
+            <li><a href="notifications.html">Notifications <span id="nav-badge">🔴</span></a></li>
+            <li><a href="recommendations.html">Trending</a></li>
+        </ul>
+        <div class="navbar-user">
+            <a href="profile.html"><img src="https://i.pravatar.cc/150?img=12" alt="User"></a>
+            <a href="index.html" class="btn btn-sm btn-secondary">Logout</a>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <div class="flex justify-between align-center mb-2">
+            <h1>Notifications</h1>
+            <button class="btn btn-primary" onclick="markAllRead()">Mark All as Read</button>
+        </div>
+
+        <div id="notifications-list">
+            <p>Loading notifications...</p>
+        </div>
+    </div>
+
+    <script>
+        async function loadNotifications() {
+            try {
+                const res = await fetch('/api/notifications');
+                const notifications = await res.json();
+
+                const container = document.getElementById('notifications-list');
+                const badge = document.getElementById('nav-badge');
+
+                if (notifications.length === 0) {
+                    container.innerHTML = '<p>No notifications.</p>';
+                    badge.style.display = 'none';
+                    return;
+                }
+
+                // Check active unread
+                const unreadCount = notifications.filter(n => !n.is_seen).length;
+                if (unreadCount === 0) badge.style.display = 'none';
+                else badge.style.display = 'inline';
+
+                container.innerHTML = notifications.map(n => `
+                    <div class="card mb-1 notification-item ${n.is_seen ? 'read' : 'unread'}" id="notif-${n.notification_id}">
+                        <div class="flex justify-between align-center">
+                            <div>
+                                <p style="font-size: 1.1rem; margin-bottom: 0.5rem;">${n.trigger_event}</p>
+                                <p style="font-size: 0.85rem; color: var(--text-secondary);">${new Date(n.created_at).toLocaleString()}</p>
+                            </div>
+                            ${!n.is_seen ? `<button class="btn btn-sm btn-secondary" onclick="markRead(${n.notification_id})">Mark as Read</button>` : '<span>✓ Read</span>'}
+                        </div>
+                    </div>
+                `).join('');
+
+            } catch (err) {
+                console.error(err);
+                document.getElementById('notifications-list').innerHTML = '<p>Error loading notifications.</p>';
+            }
+        }
+
+        async function markRead(id) {
+            await fetch(`/api/notifications/${id}/read`, { method: 'PUT' });
+            loadNotifications();
+        }
+
+        async function markAllRead() {
+            if (!confirm('Mark all notifications as read?')) return;
+            await fetch('/api/notifications/read-all', { method: 'PUT' });
+            loadNotifications();
+        }
+
+        loadNotifications();
+
+        // Poll for new notifications
+        setInterval(loadNotifications, 5000);
+    </script>
+</body>
+
+</html>

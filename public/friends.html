@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Friends - MovieHub</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .loading {
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+
+        .empty-state {
+            color: var(--text-secondary);
+            padding: 1rem;
+            text-align: center;
+            background: var(--secondary-color);
+            border-radius: 8px;
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar">
+        <a href="user_dashboard.html" class="navbar-brand">🎬 MovieHub</a>
+        <ul class="navbar-menu">
+            <li><a href="user_dashboard.html">Dashboard</a></li>
+            <li><a href="movies.html">Movies</a></li>
+            <li><a href="watchlist.html">Watchlist</a></li>
+            <li><a href="friends.html">Friends</a></li>
+            <li><a href="events.html">Events</a></li>
+            <li><a href="chat.html">Chat</a></li>
+            <li><a href="notifications.html">Notifications 🔴</a></li>
+            <li><a href="recommendations.html">Trending</a></li>
+        </ul>
+        <div class="navbar-user">
+            <a href="profile.html"><img src="https://i.pravatar.cc/150?img=12" alt="User"></a>
+            <a href="index.html" class="btn btn-sm btn-secondary">Logout</a>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <h1>My Friends</h1>
+        <p style="color: var(--text-secondary); margin-bottom: 2rem;">Connect and share your movie journey</p>
+
+        <div class="grid" style="grid-template-columns: 2fr 1fr; gap: 2rem;">
+            <div>
+                <div class="card mb-2">
+                    <h3>Search Users</h3>
+                    <input type="text" id="searchInput" class="form-control" placeholder="Search by name or email..."
+                        onkeyup="filterSuggestions()">
+                </div>
+
+                <h2>My Friends (<span id="friendsCount">0</span>)</h2>
+                <div id="friendsList" class="grid grid-2">
+                    <p class="loading">Loading friends...</p>
+                </div>
+            </div>
+
+            <div>
+                <h2>Friend Requests (<span id="requestsCount">0</span>)</h2>
+                <div id="requestsList">
+                    <p class="loading">Checking for requests...</p>
+                </div>
+
+                <h2 style="margin-top: 2rem;">Suggestions</h2>
+                <div id="suggestionsList">
+                    <p class="loading">Loading suggestions...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function loadData() {
+            await Promise.all([loadFriends(), loadRequests(), loadSuggestions()]);
+        }
+
+        async function loadFriends() {
+            try {
+                const res = await fetch('/api/users/friends');
+                const friends = await res.json();
+                document.getElementById('friendsCount').innerText = friends.length;
+
+                const container = document.getElementById('friendsList');
+                if (friends.length === 0) {
+                    container.innerHTML = '<div class="card empty-state" style="grid-column: 1 / -1;">No friends yet. Add some people from suggestions!</div>';
+                    return;
+                }
+
+                container.innerHTML = friends.map(f => `
+                    <div class="card">
+                        <div class="flex gap-1 align-center">
+                            <img src="https://i.pravatar.cc/150?u=${f.user_id}" alt="User" style="width: 60px; height: 60px; border-radius: 50%;">
+                            <div style="flex: 1;">
+                                <h3 style="font-size: 1.1rem;">${f.name}</h3>
+                                <p style="color: var(--text-secondary); font-size: 0.9rem;">${f.email}</p>
+                            </div>
+                        </div>
+                        <div class="flex gap-1 mt-1">
+                            <a href="profile.html" class="btn btn-sm btn-secondary" style="flex: 1;">Profile</a>
+                            <button class="btn btn-sm btn-danger" onclick="removeFriend(${f.friendship_id})">Remove</button>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (err) {
+                console.error(err);
+                document.getElementById('friendsList').innerHTML = '<p>Error loading friends.</p>';
+            }
+        }
+
+        async function loadRequests() {
+            try {
+                const res = await fetch('/api/users/friends/requests');
+                const requests = await res.json();
+                document.getElementById('requestsCount').innerText = requests.length;
+
+                const container = document.getElementById('requestsList');
+                if (requests.length === 0) {
+                    container.innerHTML = '<div class="card empty-state">No pending requests</div>';
+                    return;
+                }
+
+                container.innerHTML = requests.map(r => `
+                    <div class="card mb-1">
+                        <div class="flex gap-1 align-center mb-1">
+                            <img src="https://i.pravatar.cc/150?u=${r.user_id}" alt="User" style="width: 50px; height: 50px; border-radius: 50%;">
+                            <div style="flex: 1;">
+                                <h3 style="font-size: 1rem;">${r.name}</h3>
+                                <p style="color: var(--text-secondary); font-size: 0.85rem;">Sent: ${new Date(r.created_at).toLocaleDateString()}</p>
+                            </div>
+                        </div>
+                        <div class="flex gap-1">
+                            <button class="btn btn-sm btn-success" style="flex: 1;" onclick="acceptRequest(${r.friendship_id})">Accept</button>
+                            <button class="btn btn-sm btn-danger" onclick="declineRequest(${r.friendship_id})">Decline</button>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        async function loadSuggestions() {
+            try {
+                const res = await fetch('/api/users/users');
+                const users = await res.json();
+
+                const container = document.getElementById('suggestionsList');
+                if (users.length === 0) {
+                    container.innerHTML = '<div class="card empty-state">No suggestions available.</div>';
+                    return;
+                }
+
+                container.innerHTML = users.map(u => `
+                    <div class="card mb-1 suggestion-item">
+                        <div class="flex gap-1 align-center mb-1">
+                            <img src="https://i.pravatar.cc/150?u=${u.user_id}" alt="User" style="width: 50px; height: 50px; border-radius: 50%;">
+                            <div style="flex: 1;">
+                                <h3 style="font-size: 1rem;">${u.name}</h3>
+                                <p style="color: var(--text-secondary); font-size: 0.85rem;">${u.email}</p>
+                            </div>
+                        </div>
+                        <button class="btn btn-sm btn-primary" style="width: 100%;" onclick="sendRequest(${u.user_id}, this)">Add Friend</button>
+                    </div>
+                `).join('');
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        async function sendRequest(userId, btn) {
+            try {
+                const res = await fetch('/api/users/friends/request', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ receiver_id: userId })
+                });
+
+                if (res.ok) {
+                    btn.innerText = 'Request Sent';
+                    btn.disabled = true;
+                    btn.classList.add('btn-secondary');
+                    btn.classList.remove('btn-primary');
+
+                    // Demo: Refresh after 3.5s to show accepted friend
+                    setTimeout(() => {
+                        loadData();
+                    }, 3500);
+                } else {
+                    const data = await res.json();
+                    alert(data.message || 'Error sending request');
+                }
+            } catch (err) {
+                alert('Error sending request');
+            }
+        }
+
+        async function acceptRequest(friendshipId) {
+            await fetch('/api/users/friends/accept', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ friendship_id: friendshipId })
+            });
+            loadData(); // Refresh all lists
+        }
+
+        async function declineRequest(friendshipId) {
+            if (!confirm('Decline this friend request?')) return;
+            await fetch('/api/users/friends/decline', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ friendship_id: friendshipId })
+            });
+            loadRequests();
+        }
+
+        async function removeFriend(friendshipId) {
+            if (!confirm('Are you sure you want to remove this friend?')) return;
+            await fetch(`/api/users/friends/${friendshipId}`, { method: 'DELETE' });
+            loadData();
+        }
+
+        function filterSuggestions() {
+            const input = document.getElementById('searchInput').value.toLowerCase();
+            const items = document.querySelectorAll('.suggestion-item');
+
+            items.forEach(item => {
+                const name = item.querySelector('h3').innerText.toLowerCase();
+                const email = item.querySelector('p').innerText.toLowerCase();
+                if (name.includes(input) || email.includes(input)) {
+                    item.style.display = 'block';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        }
+
+        loadData();
+    </script>
+</body>
+
+</html>

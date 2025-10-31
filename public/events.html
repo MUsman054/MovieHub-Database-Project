@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Events - MovieHub</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <nav class="navbar">
+        <a href="user_dashboard.html" class="navbar-brand">🎬 MovieHub</a>
+        <ul class="navbar-menu">
+            <li><a href="user_dashboard.html">Dashboard</a></li>
+            <li><a href="movies.html">Movies</a></li>
+            <li><a href="watchlist.html">Watchlist</a></li>
+            <li><a href="friends.html">Friends</a></li>
+            <li><a href="events.html">Events</a></li>
+            <li><a href="chat.html">Chat</a></li>
+            <li><a href="notifications.html">Notifications 🔴</a></li>
+            <li><a href="recommendations.html">Trending</a></li>
+        </ul>
+        <div class="navbar-user">
+            <a href="profile.html"><img src="https://i.pravatar.cc/150?img=12" alt="User"></a>
+            <a href="index.html" class="btn btn-sm btn-secondary">Logout</a>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <div class="flex justify-between align-center mb-2">
+            <h1>Watch Parties & Events</h1>
+            <button class="btn btn-primary"
+                onclick="document.getElementById('createEventCard').scrollIntoView({behavior: 'smooth'})">➕ Create
+                Event</button>
+        </div>
+
+        <div class="flex gap-1 mb-2">
+            <button class="btn btn-primary" onclick="loadEvents('all')">All Events</button>
+            <button class="btn btn-secondary" onclick="loadEvents('my')">My Events</button>
+        </div>
+
+        <h2>Upcoming Events</h2>
+        <div id="events-container">
+            <p>Loading events...</p>
+        </div>
+
+        <h2 style="margin-top: 2rem;" id="createEventCard">Create Your Own Event</h2>
+        <div class="card">
+            <form id="createEventForm">
+                <div class="form-group">
+                    <label class="form-label">Event Title</label>
+                    <input type="text" id="eventTitle" class="form-control" placeholder="Give your event a catchy name"
+                        required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Select Movie</label>
+                    <select id="movieSelect" class="form-control" required>
+                        <option value="">Loading movies...</option>
+                    </select>
+                </div>
+
+                <div class="grid" style="grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label class="form-label">Date And Time</label>
+                        <input type="datetime-local" id="eventDate" class="form-control" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Maximum Participants</label>
+                    <input type="number" id="eventCapacity" class="form-control" placeholder="e.g., 20" value="20"
+                        min="2" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <textarea id="eventDescription" class="form-control" placeholder="Describe your event..."
+                        required></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Create Event</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Load Data on Startup
+        document.addEventListener('DOMContentLoaded', () => {
+            loadEvents();
+            loadMovies();
+        });
+
+        async function loadMovies() {
+            try {
+                const res = await fetch('/api/movies');
+                const movies = await res.json();
+                const select = document.getElementById('movieSelect');
+                select.innerHTML = '<option value="">Choose a movie...</option>';
+                movies.forEach(m => {
+                    const opt = document.createElement('option');
+                    opt.value = m.movie_id;
+                    opt.textContent = m.title;
+                    select.appendChild(opt);
+                });
+            } catch (err) {
+                console.error("Error loading movies", err);
+            }
+        }
+
+        async function loadEvents(filter = 'all') {
+            const container = document.getElementById('events-container');
+            container.innerHTML = '<p>Loading...</p>';
+
+            try {
+                const res = await fetch('/api/community/events');
+                if (res.status === 401) {
+                    window.location.href = 'login.html';
+                    return;
+                }
+                let events = await res.json();
+
+                // Basic client-side filtering (ideally backend would filter, but keeping it simple)
+                if (filter === 'my') {
+                    // Logic for "My Events" requires knowing current user ID, 
+                    // which isn't readily available without another fetch or rendering it into page.
+                    // For now, we will just show all, as 'My Events' backend logic wasn't explicitly added to the plan yet.
+                    // We can check if we hosted it if we fetch profile first.
+                    // Let's implement a simple user fetch to know who we are.
+                    const profileRes = await fetch('/api/users/profile');
+                    const profile = await profileRes.json();
+                    events = events.filter(e => e.host_id === profile.user_id);
+                }
+
+                if (events.length === 0) {
+                    container.innerHTML = '<p>No upcoming events found.</p>';
+                    return;
+                }
+
+                container.innerHTML = '';
+                events.forEach(e => {
+                    container.innerHTML += createEventCard(e);
+                });
+
+            } catch (err) {
+                console.error(err);
+                container.innerHTML = '<p>Error loading events.</p>';
+            }
+        }
+
+        function createEventCard(event) {
+            const date = new Date(event.event_datetime).toLocaleString();
+            // Placeholder image since we don't have dynamic event images yet, using movie poster if available?
+            // The API returns movie_title but not movie_poster (based on current sql query). 
+            // We can improve the query later or just use a default.
+
+            return `
+            <div class="event-card">
+                <div class="flex justify-between align-center mb-1">
+                    <div>
+                        <h3 style="font-size: 1.3rem; font-weight: bold;">${event.title}</h3>
+                        <p style="color: var(--text-secondary);">Hosted by ${event.host_name}</p>
+                    </div>
+                </div>
+                
+                <div class="grid" style="grid-template-columns: 100px 1fr; gap: 1.5rem;">
+                     <!-- Placeholder or Generic Icon -->
+                    <div style="background: var(--card-bg); display: flex; align-items: center; justify-content: center; border-radius: 8px;">
+                         🎬
+                    </div>
+                    <div>
+                        <p style="margin-bottom: 0.5rem;"><strong>Movie:</strong> ${event.movie_title}</p>
+                        <p style="margin-bottom: 0.5rem;"><strong>Date:</strong> ${date}</p>
+                        <p style="margin-bottom: 0.5rem;"><strong>Participants:</strong> ${event.participants_count} / ${event.capacity}</p>
+                        <p style="margin-bottom: 1rem; color: var(--text-secondary);">${event.description || 'No description provided.'}</p>
+                        <div class="flex gap-1">
+                            <button class="btn btn-sm btn-primary" onclick="joinEvent(${event.event_id})">Join Event</button>
+                            <button class="btn btn-sm btn-secondary" onclick="alert('Participants: ' + ${event.participants_count})">View Details</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            `;
+        }
+
+        async function joinEvent(eventId) {
+            try {
+                const res = await fetch(`/api/community/events/${eventId}/join`, {
+                    method: 'POST'
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    alert('Successfully joined the event!');
+                    loadEvents();
+                } else {
+                    alert(data.message || 'Error joining event');
+                }
+            } catch (err) {
+                alert('Error connecting to server');
+            }
+        }
+
+        document.getElementById('createEventForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const eventData = {
+                title: document.getElementById('eventTitle').value,
+                movie_id: document.getElementById('movieSelect').value,
+                event_datetime: document.getElementById('eventDate').value,
+                capacity: document.getElementById('eventCapacity').value,
+                description: document.getElementById('eventDescription').value
+            };
+
+            try {
+                const res = await fetch('/api/community/events', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(eventData)
+                });
+
+                const data = await res.json();
+
+                if (res.ok) {
+                    alert('Event Created Successfully!');
+                    document.getElementById('createEventForm').reset();
+                    loadEvents();
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            } catch (err) {
+                console.error(err);
+                alert('An error occurred');
+            }
+        });
+    </script>
+</body>
+
+</html>

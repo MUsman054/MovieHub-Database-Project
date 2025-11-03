@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audit Log - MovieHub Admin</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <nav class="navbar">
+        <a href="admin_dashboard.html" class="navbar-brand">🎬 MovieHub Admin</a>
+        <ul class="navbar-menu">
+            <li><a href="admin_dashboard.html">Dashboard</a></li>
+            <li><a href="admin_manage_users.html">Users</a></li>
+            <li><a href="admin_manage_movies.html">Movies</a></li>
+            <li><a href="admin_manage_genres.html">Genres</a></li>
+            <li><a href="admin_moderate_posts.html">Moderation</a></li>
+            <li><a href="admin_reports.html">Reports</a></li>
+            <li><a href="admin_audit_log.html">Audit Log</a></li>
+        </ul>
+        <div class="navbar-user">
+            <span style="margin-right: 1rem;">Admin User</span>
+            <a href="index.html" class="btn btn-sm btn-secondary">Logout</a>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <div class="flex justify-between align-center mb-2">
+            <h1>Audit Trail</h1>
+            <button onclick="exportLogs()" class="btn btn-primary">📥 Export Logs (CSV)</button>
+        </div>
+
+        <div class="card">
+            <h2>Recent Administrative Actions</h2>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>Admin ID</th>
+                        <th>Action Type</th>
+                        <th>Target</th>
+                        <th>Details</th>
+                    </tr>
+                </thead>
+                <tbody id="logs-body">
+                    <tr>
+                        <td colspan="5">Loading logs...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        async function loadLogs() {
+            try {
+                const res = await fetch('/api/admin/audit-logs');
+                if (res.ok) {
+                    const logs = await res.json();
+                    const tbody = document.getElementById('logs-body');
+
+                    if (logs.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="5" class="text-center">No logs found.</td></tr>';
+                        return;
+                    }
+
+                    tbody.innerHTML = logs.map(l => `
+                        <tr>
+                            <td>${new Date(l.timestamp).toLocaleString()}</td>
+                            <td>${l.admin_name || 'System'} (ID: ${l.admin_id})</td>
+                            <td><span class="badge badge-secondary">${l.action_type}</span></td>
+                            <td>${l.target_table} #${l.target_id}</td>
+                            <td>${l.details}</td>
+                        </tr>
+                    `).join('');
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        function exportLogs() {
+            alert("Export functionality simulated: Logs would be downloaded as .csv here.");
+        }
+
+        loadLogs();
+    </script>
+</body>
+
+</html>

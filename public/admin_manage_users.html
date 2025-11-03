@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Users - MovieHub Admin</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .loading {
+            font-style: italic;
+            color: #888;
+            text-align: center;
+            padding: 20px;
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar">
+        <a href="admin_dashboard.html" class="navbar-brand">🎬 MovieHub Admin</a>
+        <ul class="navbar-menu">
+            <li><a href="admin_dashboard.html">Dashboard</a></li>
+            <li><a href="admin_manage_users.html">Users</a></li>
+            <li><a href="admin_manage_movies.html">Movies</a></li>
+            <li><a href="admin_manage_genres.html">Genres</a></li>
+            <li><a href="admin_moderate_posts.html">Moderation</a></li>
+            <li><a href="admin_reports.html">Reports</a></li>
+            <li><a href="admin_audit_log.html">Audit Log</a></li>
+        </ul>
+        <div class="navbar-user">
+            <span style="margin-right: 1rem;">Admin User</span>
+            <a href="index.html" class="btn btn-sm btn-secondary">Logout</a>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <div class="flex justify-between align-center mb-2">
+            <h1>User Management</h1>
+            <!-- <button class="btn btn-primary">➕ Add Admin User</button> -->
+        </div>
+
+        <div class="card mb-2">
+            <div class="flex gap-1">
+                <input type="text" id="params-search" class="form-control"
+                    placeholder="Search users by name or email..." style="flex: 1;">
+                <select id="params-status" class="form-control" style="max-width: 200px;">
+                    <option value="">All Statuses</option>
+                    <option value="active">Active</option>
+                    <option value="suspended">Suspended</option>
+                </select>
+                <select id="params-role" class="form-control" style="max-width: 200px;">
+                    <option value="">All Roles</option>
+                    <option value="general">General</option>
+                    <option value="admin">Admin</option>
+                </select>
+                <button onclick="loadUsers()" class="btn btn-secondary">Search</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>User ID</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Join Date</th>
+                        <th>Stats</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="users-table-body">
+                    <!-- Dynamic Content -->
+                </tbody>
+            </table>
+            <div id="loading" class="loading" style="display: none;">Loading users...</div>
+        </div>
+    </div>
+
+    <script>
+        // Check Auth
+        fetch('/api/auth/status').then(r => r.json()).then(data => {
+            if (!data.isAuthenticated || data.user.role !== 'admin') {
+                window.location.href = 'admin_login.html';
+            }
+        });
+
+        async function loadUsers() {
+            const search = document.getElementById('params-search').value;
+            const status = document.getElementById('params-status').value;
+            const role = document.getElementById('params-role').value;
+
+            const tbody = document.getElementById('users-table-body');
+            const loading = document.getElementById('loading');
+
+            tbody.innerHTML = '';
+            loading.style.display = 'block';
+
+            try {
+                const params = new URLSearchParams();
+                if (search) params.append('search', search);
+                if (status) params.append('status', status);
+                if (role) params.append('role', role);
+
+                const res = await fetch(`/api/admin/users?${params.toString()}`);
+                if (!res.ok) throw new Error('Failed to fetch');
+                const users = await res.json();
+
+                if (users.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="8" class="text-center">No users found.</td></tr>';
+                } else {
+                    tbody.innerHTML = users.map(u => `
+                        <tr>
+                            <td>#${u.user_id}</td>
+                            <td>
+                                <div class="flex align-center gap-1">
+                                    <div style="width: 35px; height: 35px; background: #333; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                                        ${u.name.charAt(0).toUpperCase()}
+                                    </div>
+                                    <strong>${u.name}</strong>
+                                </div>
+                            </td>
+                            <td>${u.email}</td>
+                            <td><span class="badge ${u.role === 'admin' ? 'badge-primary' : 'badge-secondary'}">${u.role}</span></td>
+                            <td>${new Date(u.created_at).toLocaleDateString()}</td>
+                            <td>${u.movies_watched} watched • ${u.reviews_count} reviews</td>
+                            <td><span class="badge ${u.status === 'suspended' ? 'badge-warning' : 'badge-success'}">${u.status || 'active'}</span></td>
+                            <td>
+                                ${u.role !== 'admin' ? `
+                                    <button onclick="toggleSuspend(${u.user_id})" class="btn btn-sm ${u.status === 'suspended' ? 'btn-success' : 'btn-warning'}">
+                                        ${u.status === 'suspended' ? 'Activate' : 'Suspend'}
+                                    </button>
+                                    <button onclick="deleteUser(${u.user_id})" class="btn btn-sm btn-danger">Delete</button>
+                                ` : '<span style="color: #666; font-size: 0.8rem;">Protected</span>'}
+                            </td>
+                        </tr>
+                    `).join('');
+                }
+
+            } catch (err) {
+                console.error(err);
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center" style="color: red;">Error loading users.</td></tr>';
+            } finally {
+                loading.style.display = 'none';
+            }
+        }
+
+        async function toggleSuspend(id) {
+            if (!confirm('Are you sure you want to change this user status?')) return;
+            try {
+                const res = await fetch(`/api/admin/users/${id}/suspend`, { method: 'POST' });
+                if (res.ok) loadUsers();
+                else alert('Error updating status');
+            } catch (err) { console.error(err); alert('Server Error'); }
+        }
+
+        async function deleteUser(id) {
+            if (!confirm('Are you sure? This action cannot be undone.')) return;
+            try {
+                const res = await fetch(`/api/admin/users/${id}`, { method: 'DELETE' });
+                if (res.ok) loadUsers();
+                else alert('Error deleting user');
+            } catch (err) { console.error(err); alert('Server Error'); }
+        }
+
+        // Initial Load
+        loadUsers();
+    </script>
+</body>
+
+</html>

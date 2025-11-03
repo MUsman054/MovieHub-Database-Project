@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Genres - MovieHub Admin</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <nav class="navbar">
+        <a href="admin_dashboard.html" class="navbar-brand">🎬 MovieHub Admin</a>
+        <ul class="navbar-menu">
+            <li><a href="admin_dashboard.html">Dashboard</a></li>
+            <li><a href="admin_manage_users.html">Users</a></li>
+            <li><a href="admin_manage_movies.html">Movies</a></li>
+            <li><a href="admin_manage_genres.html">Genres</a></li>
+            <li><a href="admin_moderate_posts.html">Moderation</a></li>
+            <li><a href="admin_reports.html">Reports</a></li>
+            <li><a href="admin_audit_log.html">Audit Log</a></li>
+        </ul>
+        <div class="navbar-user">
+            <span style="margin-right: 1rem;">Admin User</span>
+            <a href="index.html" class="btn btn-sm btn-secondary">Logout</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h1>Genre Management</h1>
+        <p style="color: var(--text-secondary); margin-bottom: 2rem;">Manage movie genres and categories</p>
+
+        <div class="grid" style="grid-template-columns: 2fr 1fr; gap: 2rem;">
+            <div>
+                <h2>All Genres</h2>
+                <div class="card">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Genre ID</th>
+                                <th>Genre Name</th>
+                                <th>Movie Count</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="genres-table">
+                            <!-- Dynamic -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div>
+                <h2>Add New Genre</h2>
+                <div class="card">
+                    <form id="add-genre-form">
+                        <div class="form-group">
+                            <label class="form-label">Genre Name *</label>
+                            <input type="text" id="genre-name" class="form-control" placeholder="Enter genre name"
+                                required>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary" style="width: 100%;">Add Genre</button>
+                    </form>
+                </div>
+
+                <h2 style="margin-top: 2rem;">Genre Statistics</h2>
+                <div class="card text-center">
+                    <div class="stats-value" style="font-size: 2.5rem; font-weight: bold; color: var(--primary-color);"
+                        id="total-genres">0</div>
+                    <p style="color: var(--text-secondary);">Total Genres</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function loadGenres() {
+            const tbody = document.getElementById('genres-table');
+            const totalCount = document.getElementById('total-genres');
+
+            try {
+                const res = await fetch('/api/admin/genres');
+                if (res.ok) {
+                    const genres = await res.json();
+                    totalCount.textContent = genres.length;
+
+                    if (genres.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="4" class="text-center">No genres found.</td></tr>';
+                    } else {
+                        tbody.innerHTML = genres.map(g => `
+                            <tr>
+                                <td>#${g.genre_id}</td>
+                                <td><strong>${g.name}</strong></td>
+                                <td>${g.movie_count} movies</td>
+                                <td>
+                                    <button onclick="deleteGenre(${g.genre_id})" class="btn btn-sm btn-danger">Delete</button>
+                                </td>
+                            </tr>
+                        `).join('');
+                    }
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        async function deleteGenre(id) {
+            if (!confirm('Area you sure? This will remove the genre from all associated movies.')) return;
+            try {
+                const res = await fetch(`/api/admin/genres/${id}`, { method: 'DELETE' });
+                if (res.ok) loadGenres();
+                else alert('Error deleting genre');
+            } catch (e) { console.error(e); }
+        }
+
+        document.getElementById('add-genre-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('genre-name').value;
+
+            try {
+                const res = await fetch('/api/admin/genres', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name })
+                });
+
+                if (res.ok) {
+                    document.getElementById('add-genre-form').reset();
+                    loadGenres();
+                } else {
+                    const d = await res.json();
+                    alert(d.message || 'Error adding genre');
+                }
+            } catch (e) { console.error(e); }
+        });
+
+        loadGenres();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - MovieHub</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .loading {
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar">
+        <a href="admin_dashboard.html" class="navbar-brand">🎬 MovieHub Admin</a>
+        <ul class="navbar-menu">
+            <li><a href="admin_dashboard.html">Dashboard</a></li>
+            <li><a href="admin_manage_users.html">Users</a></li>
+            <li><a href="admin_manage_movies.html">Movies</a></li>
+            <li><a href="admin_manage_genres.html">Genres</a></li>
+            <li><a href="admin_moderate_posts.html">Moderation</a></li>
+            <li><a href="admin_reports.html">Reports</a></li>
+            <li><a href="admin_audit_log.html">Audit Log</a></li>
+        </ul>
+        <div class="navbar-user">
+            <span style="margin-right: 1rem;">Admin User</span>
+            <a href="index.html" class="btn btn-sm btn-secondary">Logout</a>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <h1>Admin Dashboard</h1>
+        <p style="color: var(--text-secondary); margin-bottom: 2rem;">System overview and management</p>
+
+        <div class="stats-grid" id="stats-counts">
+            <div class="stat-card">
+                <div class="stat-value">...</div>
+                <div class="stat-label">Total Users</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">...</div>
+                <div class="stat-label">Total Movies</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">...</div>
+                <div class="stat-label">Total Reviews</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">...</div>
+                <div class="stat-label">Active Events</div>
+            </div>
+        </div>
+
+        <div class="grid" style="grid-template-columns: 2fr 1fr; gap: 2rem;">
+            <div>
+                <h2>Recent Activity</h2>
+                <div id="recent-activity">
+                    <p class="loading">Loading activity...</p>
+                </div>
+
+                <h2 style="margin-top: 2rem;">System Statistics</h2>
+                <div class="card">
+                    <h3>Growth (Last 30 Days)</h3>
+                    <div class="grid grid-3" style="margin-top: 1rem;" id="growth-stats">
+                        <div class="text-center">
+                            <div class="stat-value" style="color: var(--success-color);">...</div>
+                            <p>New Users</p>
+                        </div>
+                        <div class="text-center">
+                            <div class="stat-value" style="color: var(--primary-color);">...</div>
+                            <p>Reviews Posted</p>
+                        </div>
+                        <div class="text-center">
+                            <div class="stat-value" style="color: var(--warning-color);">...</div>
+                            <p>Events Created</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <h2>Quick Actions</h2>
+                <a href="admin_manage_movies.html" class="btn btn-primary mb-1"
+                    style="width: 100%; display: block; text-align: center;">➕ Add New Movie</a>
+                <a href="admin_manage_genres.html" class="btn btn-primary mb-1"
+                    style="width: 100%; display: block; text-align: center;">➕ Add New Genre</a>
+                <a href="admin_moderate_posts.html" class="btn btn-warning mb-1"
+                    style="width: 100%; display: block; text-align: center;">⚠️ Review Flagged Content</a>
+                <a href="admin_reports.html" class="btn btn-secondary"
+                    style="width: 100%; display: block; text-align: center;">📊 Generate Report</a>
+
+                <h2 style="margin-top: 2rem;">Pending Moderation</h2>
+                <div class="card text-center" id="moderation-stats">
+                    <div style="font-size: 2.5rem; font-weight: bold; color: var(--warning-color);">0</div>
+                    <p style="color: var(--text-secondary);">Posts awaiting review</p>
+                    <a href="admin_moderate_posts.html" class="btn btn-sm btn-warning">Review Now</a>
+                </div>
+
+                <h2 style="margin-top: 2rem;">Top Movies</h2>
+                <div id="top-movies">
+                    <p class="loading">Loading top movies...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function loadDashboard() {
+            try {
+                // 1. Counts
+                const countsRes = await fetch('/api/admin/stats/counts');
+                if (countsRes.status === 401 || countsRes.status === 403) {
+                    window.location.href = 'admin_login.html';
+                    return;
+                }
+                if (countsRes.ok) {
+                    const counts = await countsRes.json();
+                    const statsCards = document.querySelectorAll('#stats-counts .stat-value');
+                    statsCards[0].textContent = counts.users;
+                    statsCards[1].textContent = counts.movies;
+                    statsCards[2].textContent = counts.reviews;
+                    statsCards[3].textContent = counts.active_events;
+                }
+
+                // 2. Activity
+                const actRes = await fetch('/api/admin/stats/activity');
+                if (actRes.ok) {
+                    const activity = await actRes.json();
+                    const container = document.getElementById('recent-activity');
+                    if (activity.length === 0) container.innerHTML = '<p>No recent activity.</p>';
+                    else {
+                        container.innerHTML = activity.map(a => `
+                            <div class="card mb-1">
+                                <div style="display: flex; justify-content: space-between;">
+                                    <div>
+                                        <p><strong>${a.type}</strong></p>
+                                        <p style="color: var(--text-secondary);">${a.description}</p>
+                                        <p style="color: var(--text-secondary); font-size: 0.85rem;">${new Date(a.created_at).toLocaleString()}</p>
+                                    </div>
+                                    <span class="badge badge-primary">${a.type.split(' ')[0]}</span>
+                                </div>
+                            </div>
+                        `).join('');
+                    }
+                }
+
+                // 3. Growth
+                const growthRes = await fetch('/api/admin/stats/growth');
+                if (growthRes.ok) {
+                    const growth = await growthRes.json();
+                    const growthEls = document.querySelectorAll('#growth-stats .stat-value');
+                    growthEls[0].textContent = '+' + growth.users;
+                    growthEls[1].textContent = '+' + growth.reviews;
+                    growthEls[2].textContent = '+' + growth.events;
+                }
+
+                // 4. Moderation
+                const modRes = await fetch('/api/admin/stats/moderation');
+                if (modRes.ok) {
+                    const mod = await modRes.json();
+                    const modContainer = document.getElementById('moderation-stats');
+                    modContainer.querySelector('div').textContent = mod.pending;
+                }
+
+                // 5. Top Movies
+                const topRes = await fetch('/api/admin/reports/top-movies'); // Existing endpoint
+                if (topRes.ok) {
+                    const movies = await topRes.json();
+                    const container = document.getElementById('top-movies');
+                    if (movies.length === 0) container.innerHTML = '<p>No data.</p>';
+                    else {
+                        container.innerHTML = movies.slice(0, 3).map((m, i) => `
+                             <div class="card mb-1">
+                                <p><strong>${i + 1}. ${m.title}</strong></p>
+                                <div class="flex justify-between" style="color: var(--text-secondary); font-size: 0.9rem;">
+                                    <span>${m.completion_count} views</span>
+                                </div>
+                            </div>
+                        `).join('');
+                    }
+                }
+
+            } catch (err) {
+                console.error('Error loading admin dashboard', err);
+            }
+        }
+
+        loadDashboard();
+    </script>
+</body>
+
+</html>

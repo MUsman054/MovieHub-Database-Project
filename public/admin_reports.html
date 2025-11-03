@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports & Analytics - MovieHub Admin</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script> <!-- Optional for future charts -->
+</head>
+
+<body>
+    <nav class="navbar">
+        <a href="admin_dashboard.html" class="navbar-brand">🎬 MovieHub Admin</a>
+        <ul class="navbar-menu">
+            <li><a href="admin_dashboard.html">Dashboard</a></li>
+            <li><a href="admin_manage_users.html">Users</a></li>
+            <li><a href="admin_manage_movies.html">Movies</a></li>
+            <li><a href="admin_manage_genres.html">Genres</a></li>
+            <li><a href="admin_moderate_posts.html">Moderation</a></li>
+            <li><a href="admin_reports.html">Reports</a></li>
+            <li><a href="admin_audit_log.html">Audit Log</a></li>
+        </ul>
+        <div class="navbar-user">
+            <span style="margin-right: 1rem;">Admin User</span>
+            <a href="index.html" class="btn btn-sm btn-secondary">Logout</a>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <div class="flex justify-between align-center mb-2">
+            <h1>Reports & Analytics</h1>
+            <button onclick="exportData()" class="btn btn-primary">📥 Export All Reports (CSV)</button>
+        </div>
+
+        <div class="grid" style="grid-template-columns: 1fr 1fr; gap: 2rem;">
+            <div>
+                <h2>Top Watched Movies</h2>
+                <div class="card">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Movie</th>
+                                <th>Views</th>
+                                <th>Rating</th>
+                            </tr>
+                        </thead>
+                        <tbody id="top-movies-body">
+                            <tr>
+                                <td colspan="3">Loading...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div>
+                <h2>Top Rated Movies</h2>
+                <div class="card">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Movie</th>
+                                <th>Rating</th>
+                                <th>Release Year</th>
+                            </tr>
+                        </thead>
+                        <tbody id="top-rated-body">
+                            <tr>
+                                <td colspan="3">Loading...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div style="margin-top: 2rem;">
+            <h2>Recent User Activity</h2>
+            <div class="card">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Activity Type</th>
+                            <th>Description</th>
+                            <th>Time</th>
+                        </tr>
+                    </thead>
+                    <tbody id="activity-body">
+                        <tr>
+                            <td colspan="3">Loading...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function loadReports() {
+            try {
+                // Top Watched (Trending)
+                const trendRes = await fetch('/api/movies/trending');
+                const trending = await trendRes.json();
+                document.getElementById('top-movies-body').innerHTML = trending.map(m => `
+                    <tr>
+                        <td>${m.title}</td>
+                        <td>${m.view_count}</td>
+                        <td>⭐ ${m.average_rating}</td>
+                    </tr>
+                `).join('');
+
+                // Top Rated
+                const ratedRes = await fetch('/api/movies/top-rated');
+                const rated = await ratedRes.json();
+                document.getElementById('top-rated-body').innerHTML = rated.map(m => `
+                    <tr>
+                        <td>${m.title}</td>
+                        <td>⭐ ${m.average_rating}</td>
+                        <td>${m.release_year}</td>
+                    </tr>
+                `).join('');
+
+                // Activity
+                const actRes = await fetch('/api/admin/stats/activity');
+                const activity = await actRes.json();
+                document.getElementById('activity-body').innerHTML = activity.map(a => `
+                    <tr>
+                         <td><span class="badge badge-secondary">${a.type}</span></td>
+                         <td>${a.description}</td>
+                         <td>${new Date(a.created_at).toLocaleString()}</td>
+                    </tr>
+                `).join('');
+
+            } catch (e) { console.error(e); }
+        }
+
+        function exportData() {
+            alert("Export functionality simulated: Data would be downloaded as .csv here.");
+        }
+
+        loadReports();
+    </script>
+</body>
+
+</html>

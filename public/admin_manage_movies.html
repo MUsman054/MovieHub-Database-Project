@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Movies - MovieHub Admin</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <nav class="navbar">
+        <a href="admin_dashboard.html" class="navbar-brand">🎬 MovieHub Admin</a>
+        <ul class="navbar-menu">
+            <li><a href="admin_dashboard.html">Dashboard</a></li>
+            <li><a href="admin_manage_users.html">Users</a></li>
+            <li><a href="admin_manage_movies.html">Movies</a></li>
+            <li><a href="admin_manage_genres.html">Genres</a></li>
+            <li><a href="admin_moderate_posts.html">Moderation</a></li>
+            <li><a href="admin_reports.html">Reports</a></li>
+            <li><a href="admin_audit_log.html">Audit Log</a></li>
+        </ul>
+        <div class="navbar-user">
+            <span style="margin-right: 1rem;">Admin User</span>
+            <a href="index.html" class="btn btn-sm btn-secondary">Logout</a>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <div class="flex justify-between align-center mb-2">
+            <h1>Movie Management</h1>
+            <a href="#add-form" class="btn btn-primary" onclick="document.getElementById('title').focus()">➕ Add New
+                Movie</a>
+        </div>
+
+        <div class="card mb-2">
+            <div class="flex gap-1">
+                <input type="text" id="search-input" class="form-control" placeholder="Search movies by title..."
+                    style="flex: 1;">
+                <button onclick="loadMovies()" class="btn btn-secondary">Search</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Movie ID</th>
+                        <th>Title</th>
+                        <th>Year</th>
+                        <th>Genres</th>
+                        <th>Rating</th>
+                        <th>Views</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="movies-table-body">
+                    <!-- Dynamic -->
+                </tbody>
+            </table>
+        </div>
+
+        <h2 id="add-form" style="margin-top: 3rem;">Add New Movie</h2>
+        <div class="card">
+            <form id="add-movie-form">
+                <div class="form-group">
+                    <label class="form-label">Movie Title *</label>
+                    <input type="text" id="title" class="form-control" placeholder="Enter movie title" required>
+                </div>
+
+                <div class="grid" style="grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label class="form-label">Release Year *</label>
+                        <input type="number" id="release_year" class="form-control" placeholder="e.g., 2024" required>
+                    </div>
+                    <!-- Duration not in schema currently, omitting or adding as future placeholder -->
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Genres * (Select multiple)</label>
+                    <select id="genres" class="form-control" multiple style="height: 120px;" required>
+                        <!-- Dynamic Genres -->
+                    </select>
+                    <small style="color: #666;">Hold Ctrl/Cmd to select multiple</small>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Synopsis *</label>
+                    <textarea id="synopsis" class="form-control" rows="5" placeholder="Enter movie synopsis..."
+                        required></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Poster Image URL</label>
+                    <input type="url" id="poster_url" class="form-control" placeholder="https://example.com/poster.jpg">
+                </div>
+
+                <div class="flex gap-1">
+                    <button type="submit" class="btn btn-primary">Add Movie</button>
+                    <button type="reset" class="btn btn-secondary">Clear Form</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Load Genres for Select
+        async function loadGenres() {
+            try {
+                const res = await fetch('/api/admin/genres'); // We made this endpoint
+                if (res.ok) {
+                    const genres = await res.json();
+                    const select = document.getElementById('genres');
+                    select.innerHTML = genres.map(g => `<option value="${g.name}">${g.name}</option>`).join('');
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        async function loadMovies() {
+            const search = document.getElementById('search-input').value;
+            const tbody = document.getElementById('movies-table-body');
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center">Loading...</td></tr>';
+
+            try {
+                let url = '/api/movies';
+                if (search) url += `?search=${encodeURIComponent(search)}`;
+
+                const res = await fetch(url);
+                constMovies = await res.json();
+
+                if (constMovies.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="text-center">No movies found.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = constMovies.map(m => `
+                    <tr>
+                        <td>#${m.movie_id}</td>
+                        <td>
+                            <div class="flex align-center gap-1">
+                                <img src="${m.poster_url || 'https://via.placeholder.com/50'}" alt="Movie" style="width: 40px; border-radius: 4px;">
+                                <strong>${m.title}</strong>
+                            </div>
+                        </td>
+                        <td>${m.release_year}</td>
+                        <td>
+                            ${m.genres ? m.genres.split(',').map(g => `<span class="badge badge-secondary">${g}</span>`).join(' ') : '-'}
+                        </td>
+                        <td><span class="rating">⭐ ${m.average_rating || 'N/A'}</span></td>
+                        <td>${m.view_count || 0}</td>
+                        <td>
+                            <button onclick="deleteMovie(${m.movie_id})" class="btn btn-sm btn-danger">Delete</button>
+                        </td>
+                    </tr>
+                `).join('');
+
+            } catch (e) { console.error(e); }
+        }
+
+        async function deleteMovie(id) {
+            if (!confirm('Are you sure you want to delete this movie?')) return;
+            try {
+                const res = await fetch(`/api/movies/${id}`, { method: 'DELETE' });
+                if (res.ok) loadMovies();
+                else alert('Error deleting movie');
+            } catch (e) { console.error(e); }
+        }
+
+        document.getElementById('add-movie-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const title = document.getElementById('title').value;
+            const release_year = document.getElementById('release_year').value;
+            const synopsis = document.getElementById('synopsis').value;
+            const poster_url = document.getElementById('poster_url').value;
+
+            // Get selected genres
+            const genreSelect = document.getElementById('genres');
+            const genres = Array.from(genreSelect.selectedOptions).map(opt => opt.value);
+
+            try {
+                const res = await fetch('/api/movies', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ title, release_year, synopsis, poster_url, genres })
+                });
+
+                if (res.ok) {
+                    alert('Movie added successfully!');
+                    document.getElementById('add-movie-form').reset();
+                    loadMovies();
+                } else {
+                    alert('Error adding movie');
+                }
+            } catch (e) { console.error(e); alert('Server error'); }
+        });
+
+        loadGenres();
+        loadMovies();
+    </script>
+</body>
+
+</html>
